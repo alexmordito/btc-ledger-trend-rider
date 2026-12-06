@@ -50,6 +50,8 @@ const MAX_ADDS = 1;
 const TRAIL_STOP = 0.96; // sell when close falls 4% below the peak since entry
 const FAST_LEN = 12;
 const SLOW_LEN = 48;
+const ALPHA_F = 2 / (FAST_LEN + 1); // EMA smoothing factors, fixed for the run
+const ALPHA_S = 2 / (SLOW_LEN + 1); // (computed once, not once per candle)
 const HOLD = { action: 'hold' } as const;
 
 // Hysteresis band per asset, scaled to each asset's 15-minute noise in the
@@ -167,10 +169,8 @@ function decide(line: string): object {
 
   const e = equity();
   const price = Number(k); // exact: closes are integers < 2^53
-  const alphaF = 2 / (FAST_LEN + 1);
-  const alphaS = 2 / (SLOW_LEN + 1);
-  s.ef = s.ef === undefined ? price : price * alphaF + s.ef * (1 - alphaF);
-  s.es = s.es === undefined ? price : price * alphaS + s.es * (1 - alphaS);
+  s.ef = s.ef === undefined ? price : price * ALPHA_F + s.ef * (1 - ALPHA_F);
+  s.es = s.es === undefined ? price : price * ALPHA_S + s.es * (1 - ALPHA_S);
 
   const held = (qty.get(a) ?? 0n) > 0n;
   const band = BAND[a] ?? DEFAULT_BAND;
